@@ -15,6 +15,7 @@ python scaffold.py
 - [x] **3.** LayerNorm
 - [x] **4.** case_output
 - [x] **5.** normalized_summed_inputs
+- [x] **6.** invariance_table
 
 ---
 

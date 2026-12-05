@@ -242,3 +242,130 @@ def normalized_summed_inputs(X, W, method, eps=0.0):
             "Choose 'batch', 'weight', or 'layer'."
         )
 
+# Step 6 - invariance_table
+TRANSFORMS = (
+    "weight matrix re-scaling",
+    "weight matrix re-centering",
+    "weight vector re-scaling",
+    "dataset re-scaling",
+    "dataset re-centering",
+    "single case re-scaling"
+)
+
+
+def transform(X, W, kind, delta=3.0, seed=0):
+    """
+    Apply one of the six transformations to the input data or weights.
+
+    The original tensors are never modified.
+
+    Args:
+        X (torch.Tensor): Input data of shape (N, d).
+        W (torch.Tensor): Weight matrix of shape (H, d).
+        kind (str): Name of the transformation to apply.
+        delta (float): Scaling factor.
+        seed (int): Random seed for reproducible transformations.
+
+    Returns:
+        tuple: Transformed tensors (X2, W2).
+    """
+
+    # Create independent copies of the input tensors.
+    X2 = X.clone()
+    W2 = W.clone()
+
+    # Create a random generator for reproducibility.
+    g = torch.Generator().manual_seed(seed)
+
+    if kind == "weight matrix re-scaling":
+        # Scale the entire weight matrix.
+        W2 = delta * W
+
+    elif kind == "weight matrix re-centering":
+        # Add the same random vector to every row of W.
+        shift = torch.randn(
+            1, W.shape[1],
+            generator=g,
+            dtype=W.dtype
+        ).to(W.device)
+
+        W2 = W + shift
+
+    elif kind == "weight vector re-scaling":
+        # Scale only the first row of the weight matrix.
+        W2[0] = delta * W2[0]
+
+    elif kind == "dataset re-scaling":
+        # Scale the entire dataset.
+        X2 = delta * X
+
+    elif kind == "dataset re-centering":
+        # Add the same random vector to every row of X.
+        shift = torch.randn(
+            1, X.shape[1],
+            generator=g,
+            dtype=X.dtype
+        ).to(X.device)
+
+        X2 = X + shift
+
+    elif kind == "single case re-scaling":
+        # Scale only the first training case.
+        X2[0] = delta * X2[0]
+
+    else:
+        raise ValueError(f"Unknown transformation: {kind}")
+
+    return X2, W2
+
+
+def invariance_table(X, W, delta=3.0, seed=0, tol=1e-6):
+    """
+    Numerically check the invariance of Batch, Weight, and Layer
+    Normalization under all six transformations.
+
+    A transformation is considered invariant if the normalized
+    summed inputs remain equal within the specified tolerance.
+
+    Args:
+        X (torch.Tensor): Input data of shape (N, d).
+        W (torch.Tensor): Weight matrix of shape (H, d).
+        delta (float): Scaling factor for rescaling transformations.
+        seed (int): Random seed for reproducibility.
+        tol (float): Absolute and relative tolerance for comparison.
+
+    Returns:
+        dict: Nested dictionary containing Boolean invariance results
+              for each normalization method and transformation.
+    """
+
+    # Define the normalization methods.
+    methods = ("batch", "weight", "layer")
+
+    # Store the invariance results.
+    results = {}
+
+    for method in methods:
+        # Calculate the original normalized summed inputs.
+        before = normalized_summed_inputs(X, W, method)
+
+        # Store results for the current normalization method.
+        results[method] = {}
+
+        for kind in TRANSFORMS:
+            # Apply the selected transformation.
+            X2, W2 = transform(X, W, kind, delta, seed)
+
+            # Calculate normalized summed inputs after transformation.
+            after = normalized_summed_inputs(X2, W2, method)
+
+            # Check whether the original and transformed outputs match.
+            results[method][kind] = torch.allclose(
+                before,
+                after,
+                atol=tol,
+                rtol=tol
+            )
+
+    return results
+
