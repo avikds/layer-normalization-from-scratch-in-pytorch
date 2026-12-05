@@ -756,3 +756,65 @@ class CharRNN(nn.Module):
 
         return logits
 
+# Step 13 - train_lm
+import torch.nn.functional as F
+
+
+def train_lm(model, data, steps, batch_size=8, T=32, lr=3e-3, seed=0):
+    """
+    Train a character-level language model using Adam and
+    next-character cross-entropy.
+
+    Args:
+        model: Character-level recurrent language model (CharRNN).
+        data (torch.Tensor): Character-index stream.
+        steps (int): Number of training iterations.
+        batch_size (int): Number of sequences per batch.
+        T (int): Length of each input sequence.
+        lr (float): Adam learning rate.
+        seed (int): Random seed for reproducible batch sampling.
+
+    Returns:
+        list: Training loss values as Python floats, one per step.
+    """
+
+    # Create a seeded random generator for reproducible batch sampling.
+    g = torch.Generator().manual_seed(seed)
+
+    # Initialize the Adam optimizer.
+    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
+
+    # Set the model to training mode.
+    model.train()
+
+    # Store the training losses.
+    losses = []
+
+    for _ in range(steps):
+
+        # Generate a batch of input sequences and next-character targets.
+        x, y = get_batch(data, batch_size, T, g)
+
+        # Forward pass: calculate next-character prediction logits.
+        logits = model(x)
+
+        # Calculate cross-entropy loss over all batch and time positions.
+        loss = F.cross_entropy(
+            logits.reshape(-1, logits.size(-1)),
+            y.reshape(-1)
+        )
+
+        # Clear previously accumulated gradients.
+        optimizer.zero_grad()
+
+        # Backpropagate the loss.
+        loss.backward()
+
+        # Update model parameters.
+        optimizer.step()
+
+        # Record the loss as a Python float.
+        losses.append(loss.item())
+
+    return losses
+

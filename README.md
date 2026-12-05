@@ -22,6 +22,7 @@ python scaffold.py
 - [x] **10.** GRUCell
 - [x] **11.** get_batch
 - [x] **12.** CharRNN
+- [x] **13.** train_lm
 
 ---
 
