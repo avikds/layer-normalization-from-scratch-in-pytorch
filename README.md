@@ -19,6 +19,7 @@ python scaffold.py
 - [x] **7.** RNNCell
 - [x] **8.** unroll
 - [x] **9.** hidden_dynamics
+- [x] **10.** GRUCell
 
 ---
 

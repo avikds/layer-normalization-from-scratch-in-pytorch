@@ -540,3 +540,81 @@ def hidden_dynamics(cell, X, scale):
     # Return the measurements as a Python list of floats.
     return dynamics.tolist()
 
+# Step 10 - GRUCell
+class GRUCell(nn.Module):
+    def __init__(self, d, h, ln=True):
+        """
+        Initialize a Gated Recurrent Unit cell.
+
+        Args:
+            d (int): Input dimension.
+            h (int): Hidden-state dimension.
+            ln (bool): Whether to apply Layer Normalization.
+        """
+        super().__init__()
+
+        self.hidden_size = h
+
+        # Input-to-gate and hidden-to-gate transformations.
+        self.Wx = nn.Linear(d, 2 * h, bias=False)
+        self.Wh = nn.Linear(h, 2 * h, bias=False)
+
+        # Input-to-candidate and hidden-to-candidate transformations.
+        self.W = nn.Linear(d, h, bias=False)
+        self.U = nn.Linear(h, h, bias=False)
+
+        self.ln = ln
+
+        if ln:
+            # Separate Layer Normalization for each matrix-vector product.
+            self.ln1 = LayerNorm(2 * h)
+            self.ln2 = LayerNorm(2 * h)
+            self.ln3 = LayerNorm(h)
+            self.ln4 = LayerNorm(h)
+
+    def forward(self, x, h_prev):
+        """
+        Perform one GRU time step.
+
+        Args:
+            x (torch.Tensor): Current input of shape (B, d).
+            h_prev (torch.Tensor): Previous hidden state of shape (B, h).
+
+        Returns:
+            torch.Tensor: Updated hidden state of shape (B, h).
+        """
+
+        if self.ln:
+            # Normalize hidden-to-gate and input-to-gate products separately.
+            zr = self.ln1(self.Wh(h_prev)) + self.ln2(self.Wx(x))
+
+            # Split the combined gates into update and reset gates.
+            z, r = zr.chunk(2, dim=-1)
+
+            # Normalize the candidate-state weight products separately.
+            candidate = torch.tanh(
+                self.ln3(self.W(x))
+                + torch.sigmoid(r) * self.ln4(self.U(h_prev))
+            )
+
+        else:
+            # Calculate the update and reset gate inputs without normalization.
+            zr = self.Wh(h_prev) + self.Wx(x)
+
+            # Split the combined gates into update and reset gates.
+            z, r = zr.chunk(2, dim=-1)
+
+            # Calculate the candidate hidden state.
+            candidate = torch.tanh(
+                self.W(x)
+                + torch.sigmoid(r) * self.U(h_prev)
+            )
+
+        # Apply the sigmoid activation to the update gate.
+        z = torch.sigmoid(z)
+
+        # Combine the previous hidden state and candidate state.
+        h_new = (1 - z) * h_prev + z * candidate
+
+        return h_new
+
