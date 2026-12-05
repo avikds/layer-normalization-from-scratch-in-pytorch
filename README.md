@@ -11,6 +11,7 @@ python scaffold.py
 ## Steps
 
 - [x] **1.** batch_norm
+- [x] **2.** layer_norm
 
 ---
 

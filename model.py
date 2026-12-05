@@ -37,3 +37,33 @@ def batch_norm(a, g, b, eps=1e-5):
     # Apply the learnable gain and bias.
     return g * normalized + b
 
+# Step 2 - layer_norm
+def layer_norm(a, g, b, eps=1e-5):
+    """
+    Apply layer normalization to a tensor over its last dimension.
+
+    Computes the mean and population variance independently for
+    each case across the hidden units, then applies the learnable
+    gain (g) and bias (b).
+
+    Args:
+        a (torch.Tensor): Input tensor of shape (N, H), (B, T, H),
+                          or any shape ending in H.
+        g (torch.Tensor): Learnable gain of shape (H,).
+        b (torch.Tensor): Learnable bias of shape (H,).
+        eps (float): Small constant for numerical stability.
+
+    Returns:
+        torch.Tensor: Layer-normalized tensor with the same shape as a.
+    """
+
+    # Calculate the mean and population variance over the last dimension.
+    mean = torch.mean(a, dim=-1, keepdim=True)
+    var = torch.mean((a - mean) ** 2, dim=-1, keepdim=True)
+
+    # Normalize each case independently.
+    normalized = (a - mean) / torch.sqrt(var + eps)
+
+    # Apply the learnable gain and bias.
+    return g * normalized + b
+
