@@ -498,3 +498,45 @@ def unroll(cell, X, lengths=None):
 
     return states, last
 
+# Step 9 - hidden_dynamics
+import copy
+
+
+def hidden_dynamics(cell, X, scale):
+    """
+    Measure the mean absolute hidden-state values across time.
+
+    Creates a deep copy of the recurrent cell, scales its input-to-hidden
+    and hidden-to-hidden weights, and runs the copied cell over X.
+
+    The original cell remains unchanged.
+
+    Args:
+        cell: Recurrent cell containing Wxh and Whh linear layers.
+        X (torch.Tensor): Input sequences of shape (B, T, d).
+        scale (float): Scaling factor applied to the recurrent weights.
+
+    Returns:
+        list: Mean absolute hidden-state values at each time step.
+    """
+
+    # Create a deep copy so the original cell is not modified.
+    cell_copy = copy.deepcopy(cell)
+
+    # Scale the weights without tracking gradients.
+    with torch.no_grad():
+        cell_copy.Wxh.weight.mul_(scale)
+        cell_copy.Whh.weight.mul_(scale)
+
+    # Run the copied recurrent cell over the input sequences.
+    # No gradients are required for this experiment.
+    with torch.no_grad():
+        states, _ = unroll(cell_copy, X)
+
+        # Calculate the mean absolute hidden-state value
+        # across the batch and hidden dimensions at each time step.
+        dynamics = states.abs().mean(dim=(0, 2))
+
+    # Return the measurements as a Python list of floats.
+    return dynamics.tolist()
+

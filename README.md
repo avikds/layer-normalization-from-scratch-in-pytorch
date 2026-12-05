@@ -18,6 +18,7 @@ python scaffold.py
 - [x] **6.** invariance_table
 - [x] **7.** RNNCell
 - [x] **8.** unroll
+- [x] **9.** hidden_dynamics
 
 ---
 
