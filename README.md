@@ -14,6 +14,7 @@ python scaffold.py
 - [x] **2.** layer_norm
 - [x] **3.** LayerNorm
 - [x] **4.** case_output
+- [x] **5.** normalized_summed_inputs
 
 ---
 

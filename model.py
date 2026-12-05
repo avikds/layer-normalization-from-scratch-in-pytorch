@@ -186,3 +186,59 @@ def case_output(norm, case, batchmates):
     # Return the normalized output corresponding to the target case.
     return normalized_batch[0]
 
+# Step 5 - normalized_summed_inputs
+def normalized_summed_inputs(X, W, method, eps=0.0):
+    """
+    Compute normalized summed inputs using Batch, Weight, or Layer
+    Normalization.
+
+    The summed inputs are calculated as:
+        a = X @ W.T
+
+    Args:
+        X (torch.Tensor): Input data of shape (N, d).
+        W (torch.Tensor): Weight matrix of shape (H, d).
+        method (str): Normalization method: "batch", "weight", or "layer".
+        eps (float): Small constant added to the variance for numerical stability.
+
+    Returns:
+        torch.Tensor: Normalized summed inputs of shape (N, H).
+
+    Raises:
+        ValueError: If an unsupported normalization method is provided.
+    """
+
+    # Calculate the summed inputs.
+    a = X @ W.T
+
+    if method == "batch":
+        # Calculate the mean and population variance across the batch.
+        mean = torch.mean(a, dim=0, keepdim=True)
+        var = torch.mean((a - mean) ** 2, dim=0, keepdim=True)
+
+        # Normalize each hidden unit across all training cases.
+        return (a - mean) / torch.sqrt(var + eps)
+
+    elif method == "weight":
+        # Weight normalization uses zero mean and the L2 norm
+        # of each incoming weight vector as the standard deviation.
+        var = torch.sum(W ** 2, dim=1, keepdim=True)
+
+        # Normalize each summed input using its corresponding weight norm.
+        return a / torch.sqrt(var.squeeze(-1).unsqueeze(0) + eps)
+
+    elif method == "layer":
+        # Calculate the mean and population variance across hidden units
+        # independently for each training case.
+        mean = torch.mean(a, dim=-1, keepdim=True)
+        var = torch.mean((a - mean) ** 2, dim=-1, keepdim=True)
+
+        # Normalize each training case independently.
+        return (a - mean) / torch.sqrt(var + eps)
+
+    else:
+        raise ValueError(
+            f"Unsupported normalization method: {method}. "
+            "Choose 'batch', 'weight', or 'layer'."
+        )
+
