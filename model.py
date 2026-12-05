@@ -369,3 +369,56 @@ def invariance_table(X, W, delta=3.0, seed=0, tol=1e-6):
 
     return results
 
+# Step 7 - RNNCell
+class RNNCell(nn.Module):
+    def __init__(self, d, h, ln=True):
+        """
+        Initialize a recurrent neural network cell.
+
+        Args:
+            d (int): Input dimension.
+            h (int): Hidden-state dimension.
+            ln (bool): Whether to apply Layer Normalization.
+        """
+        super().__init__()
+
+        self.hidden_size = h
+
+        # Input-to-hidden and hidden-to-hidden transformations.
+        self.Wxh = nn.Linear(d, h, bias=False)
+        self.Whh = nn.Linear(h, h, bias=False)
+
+        if ln:
+            # Apply Layer Normalization to the summed inputs.
+            self.ln = LayerNorm(h)
+        else:
+            # Use a learnable bias instead of Layer Normalization.
+            self.ln = None
+            self.b = nn.Parameter(torch.zeros(h))
+
+    def forward(self, x, h_prev):
+        """
+        Perform one recurrent time step.
+
+        Args:
+            x (torch.Tensor): Current input of shape (B, d).
+            h_prev (torch.Tensor): Previous hidden state of shape (B, h).
+
+        Returns:
+            torch.Tensor: Updated hidden state of shape (B, h).
+        """
+
+        # Calculate the summed input from the current input
+        # and the previous hidden state.
+        a = self.Whh(h_prev) + self.Wxh(x)
+
+        if self.ln is not None:
+            # Normalize the summed inputs before applying tanh.
+            a = self.ln(a)
+        else:
+            # Add the learnable bias when Layer Normalization is disabled.
+            a = a + self.b
+
+        # Apply the tanh activation to obtain the new hidden state.
+        return torch.tanh(a)
+
