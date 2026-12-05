@@ -618,3 +618,96 @@ class GRUCell(nn.Module):
 
         return h_new
 
+# Step 11 - get_batch
+import os
+import tempfile
+import urllib.request
+
+
+def load_names_stream():
+    """
+    Download and process the names dataset into a continuous
+    character-level stream.
+
+    Names are separated by '.' characters, including a separator
+    before the first name and after the last name.
+
+    Returns:
+        tuple:
+            data (torch.Tensor): Long tensor containing character indices.
+            chars (list): Sorted list of distinct characters.
+    """
+
+    # Dataset URL and temporary file location.
+    url = "https://raw.githubusercontent.com/karpathy/makemore/master/names.txt"
+    filepath = os.path.join(tempfile.gettempdir(), "makemore_names.txt")
+
+    # Download the dataset only if it has not already been saved.
+    if not os.path.exists(filepath):
+        urllib.request.urlretrieve(url, filepath)
+
+    # Read the saved dataset and split it into individual names.
+    with open(filepath, "r", encoding="utf-8") as file:
+        names = file.read().split()
+
+    # Join all names into one continuous stream.
+    # Add a separator before the first name and after the last name.
+    text = "." + ".".join(names) + "."
+
+    # Build a sorted vocabulary of distinct characters.
+    chars = sorted(set(text))
+
+    # Create a character-to-index mapping.
+    char_to_idx = {ch: i for i, ch in enumerate(chars)}
+
+    # Convert the complete text stream into character indices.
+    data = torch.tensor(
+        [char_to_idx[ch] for ch in text],
+        dtype=torch.long
+    )
+
+    return data, chars
+
+
+def get_batch(data, batch_size, T, generator):
+    """
+    Extract random windows from the character stream and create
+    their corresponding next-character targets.
+
+    Args:
+        data (torch.Tensor): Long tensor containing character indices.
+        batch_size (int): Number of random sequences to generate.
+        T (int): Length of each input sequence.
+        generator (torch.Generator): Random number generator.
+
+    Returns:
+        tuple:
+            x (torch.Tensor): Input sequences of shape (batch_size, T).
+            y (torch.Tensor): Target sequences of shape (batch_size, T).
+    """
+
+    # Validate the input sequence length.
+    if T <= 0 or T >= len(data):
+        raise ValueError("T must be greater than 0 and smaller than len(data).")
+
+    if batch_size <= 0:
+        raise ValueError("batch_size must be greater than 0.")
+
+    # Draw random starting positions for each sequence.
+    ix = torch.randint(
+        0,
+        len(data) - T,
+        (batch_size,),
+        generator=generator
+    )
+
+    # Generate indices for each sequence window.
+    offsets = torch.arange(T)
+    indices = ix.unsqueeze(1) + offsets.unsqueeze(0)
+
+    # Extract input sequences and targets shifted by one character.
+    x = data[indices]
+    y = data[indices + 1]
+
+    return x, y
+

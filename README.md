@@ -20,6 +20,7 @@ python scaffold.py
 - [x] **8.** unroll
 - [x] **9.** hidden_dynamics
 - [x] **10.** GRUCell
+- [x] **11.** get_batch
 
 ---
 
