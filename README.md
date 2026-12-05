@@ -13,6 +13,7 @@ python scaffold.py
 - [x] **1.** batch_norm
 - [x] **2.** layer_norm
 - [x] **3.** LayerNorm
+- [x] **4.** case_output
 
 ---
 

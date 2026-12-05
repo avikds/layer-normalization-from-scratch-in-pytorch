@@ -159,3 +159,30 @@ class BatchNorm(nn.Module):
             # Apply learnable gain and bias.
             return self.g * normalized + self.b
 
+# Step 4 - case_output
+def case_output(norm, case, batchmates):
+    """
+    Apply a normalizer to one training case together with other cases
+    and return the normalized output corresponding to the first case.
+
+    Args:
+        norm: A callable normalizer that accepts a tensor of shape (N, H).
+        case (torch.Tensor): The target training case of shape (H,).
+        batchmates (torch.Tensor): Other training cases of shape (K, H).
+
+    Returns:
+        torch.Tensor: Normalized output for the target case, of shape (H,).
+    """
+
+    # Add a batch dimension to the target case.
+    case_batch = case.unsqueeze(0)
+
+    # Stack the target case first, followed by the other training cases.
+    batch = torch.cat((case_batch, batchmates), dim=0)
+
+    # Apply the normalizer to the complete batch.
+    normalized_batch = norm(batch)
+
+    # Return the normalized output corresponding to the target case.
+    return normalized_batch[0]
+
