@@ -818,3 +818,76 @@ def train_lm(model, data, steps, batch_size=8, T=32, lr=3e-3, seed=0):
 
     return losses
 
+# Step 14 - compare_init_scales
+import math
+
+
+def compare_init_scales(data, vocab_size, scales, steps, hidden=64, seed=0):
+    """
+    Compare plain and layer-normalized RNN language models
+    under different recurrent weight initialization scales.
+
+    Both models start from the same initialization for each scale.
+
+    Args:
+        data (torch.Tensor): Character-index stream.
+        vocab_size (int): Number of unique characters.
+        scales (iterable): Recurrent weight scaling factors.
+        steps (int): Number of training steps.
+        hidden (int): Hidden-state dimension.
+        seed (int): Random seed for reproducibility.
+
+    Returns:
+        dict: Dictionary containing the mean of the last
+              min(50, steps) training losses for each model
+              and initialization scale.
+    """
+
+    if steps <= 0:
+        raise ValueError("steps must be greater than zero.")
+
+    results = {}
+
+    # Test every initialization scale.
+    for scale in scales:
+
+        # Train plain and layer-normalized RNNs in the specified order.
+        for ln in (False, True):
+
+            # Reset the random seed for identical initialization.
+            torch.manual_seed(seed)
+
+            # Initialize the recurrent cell.
+            cell = RNNCell(16, hidden, ln=ln)
+
+            # Create a reproducible generator for recurrent weights.
+            g = torch.Generator().manual_seed(seed + 1)
+
+            # Scale the hidden-to-hidden weights.
+            with torch.no_grad():
+                cell.Whh.weight.copy_(
+                    torch.randn(hidden, hidden, generator=g)
+                    * scale / math.sqrt(hidden)
+                )
+
+            # Initialize the character-level language model.
+            model = CharRNN(vocab_size, cell)
+
+            # Train the model using the existing training function.
+            losses = train_lm(
+                model,
+                data,
+                steps,
+                seed=seed
+            )
+
+            # Calculate the mean of the last min(50, steps) losses.
+            window = min(50, steps)
+            mean_loss = sum(losses[-window:]) / window
+
+            # Store the result using the required dictionary key.
+            model_name = "layer norm" if ln else "plain"
+            results[(model_name, scale)] = float(mean_loss)
+
+    return results
+

@@ -23,6 +23,7 @@ python scaffold.py
 - [x] **11.** get_batch
 - [x] **12.** CharRNN
 - [x] **13.** train_lm
+- [x] **14.** compare_init_scales
 
 ---
 
