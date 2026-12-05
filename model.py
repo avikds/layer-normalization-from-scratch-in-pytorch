@@ -422,3 +422,79 @@ class RNNCell(nn.Module):
         # Apply the tanh activation to obtain the new hidden state.
         return torch.tanh(a)
 
+# Step 8 - unroll
+def unroll(cell, X, lengths=None):
+    """
+    Run a recurrent cell over a batch of sequences.
+
+    Supports variable-length sequences by keeping the hidden state
+    unchanged after each sequence reaches its specified length.
+
+    Args:
+        cell: Recurrent cell with a hidden_size attribute.
+        X (torch.Tensor): Input tensor of shape (B, T, d).
+        lengths (list or torch.Tensor, optional): Sequence lengths
+            of shape (B,). Each length must be between 1 and T.
+            If None, all sequences are assumed to have length T.
+
+    Returns:
+        tuple:
+            states (torch.Tensor): Hidden states at every time step,
+                of shape (B, T, hidden_size).
+            last (torch.Tensor): Final hidden state of each sequence,
+                of shape (B, hidden_size).
+    """
+
+    # Extract batch size and sequence length.
+    B, T, _ = X.shape
+
+    # Initialize sequence lengths.
+    if lengths is None:
+        lengths = torch.full(
+            (B,),
+            T,
+            dtype=torch.long,
+            device=X.device
+        )
+    else:
+        lengths = torch.as_tensor(
+            lengths,
+            dtype=torch.long,
+            device=X.device
+        )
+
+        if lengths.shape != (B,):
+            raise ValueError("lengths must have shape (B,)")
+
+        if torch.any((lengths < 1) | (lengths > T)):
+            raise ValueError("Sequence lengths must be between 1 and T")
+
+    # Initialize the hidden state with zeros.
+    h = X.new_zeros(B, cell.hidden_size)
+
+    # Store hidden states at every time step.
+    states = []
+
+    # Process the sequence one time step at a time.
+    for t in range(T):
+
+        # Calculate the candidate hidden state.
+        h_new = cell(X[:, t, :], h)
+
+        # Identify sequences that are still active.
+        active = (t < lengths).unsqueeze(1)
+
+        # Update active sequences while preserving completed ones.
+        h = torch.where(active, h_new, h)
+
+        # Save the hidden state for the current time step.
+        states.append(h)
+
+    # Stack all hidden states along the time dimension.
+    states = torch.stack(states, dim=1)
+
+    # The final hidden state is the state after each sequence's last step.
+    last = h
+
+    return states, last
+

@@ -17,6 +17,7 @@ python scaffold.py
 - [x] **5.** normalized_summed_inputs
 - [x] **6.** invariance_table
 - [x] **7.** RNNCell
+- [x] **8.** unroll
 
 ---
 
