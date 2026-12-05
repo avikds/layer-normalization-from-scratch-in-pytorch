@@ -711,3 +711,48 @@ def get_batch(data, batch_size, T, generator):
 
     return x, y
 
+# Step 12 - CharRNN
+class CharRNN(nn.Module):
+    def __init__(self, vocab_size, cell, emb_dim=16):
+        """
+        Initialize a character-level recurrent language model.
+
+        Args:
+            vocab_size (int): Number of unique characters in the vocabulary.
+            cell: Recurrent cell with hidden_size and input size emb_dim.
+            emb_dim (int): Dimension of character embeddings.
+        """
+        super().__init__()
+
+        # Convert character indices into dense embedding vectors.
+        self.emb = nn.Embedding(vocab_size, emb_dim)
+
+        # Store the recurrent cell.
+        self.cell = cell
+
+        # Project hidden states into vocabulary-sized output logits.
+        self.out = nn.Linear(cell.hidden_size, vocab_size)
+
+    def forward(self, ids):
+        """
+        Process character sequences and predict the next character.
+
+        Args:
+            ids (torch.Tensor): Character indices of shape (B, T).
+
+        Returns:
+            torch.Tensor: Next-character prediction logits
+                          of shape (B, T, vocab_size).
+        """
+
+        # Convert character indices into embeddings.
+        x = self.emb(ids)
+
+        # Unroll the recurrent cell over the embedded sequences.
+        states, _ = unroll(self.cell, x)
+
+        # Convert every hidden state into vocabulary-sized logits.
+        logits = self.out(states)
+
+        return logits
+

@@ -21,6 +21,7 @@ python scaffold.py
 - [x] **9.** hidden_dynamics
 - [x] **10.** GRUCell
 - [x] **11.** get_batch
+- [x] **12.** CharRNN
 
 ---
 
